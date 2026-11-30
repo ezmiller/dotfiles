@@ -30,7 +30,9 @@
 - farsika is the **only peer with a `.git/`** — laptop and phone see the working tree only, and `.git` is in every peer's Resilio IgnoreList. Never `git init`/`clone` inside `~/org` on the laptop.
 - Journals work as a textual kanban: each day's board is **carried forward** into the new journal and the old one is gutted to its 3-line header. A large uncommitted deletion in `techwork/journals/<yesterday>.org` is therefore *normal* — before "restoring" it, check whether the content landed in a later journal.
 
-> **⚠️ Two writers on `main` (hit July 2026, still unresolved).** **KingKong Bot** (`kingkongbot@users.noreply.github.com`, the botserver agent) also commits and pushes to `origin/main` directly, at arbitrary times. On 2026-07-25 it pushed an edit to a Logseq page that farsika's 3am job had uncommitted local edits to; the rebase conflicted and left `~/sync/org/.git/rebase-merge/`. **A stuck rebase blocks every subsequent night** (`fatal: there is already a rebase-merge directory`) — the outage never self-heals, and the check stayed DOWN three days. The next night's run then did `git add -A && git commit` on the conflicted tree, committing **conflict markers** onto a detached HEAD, which Resilio propagated to the laptop and phone.
+> **Resolved 2026-10-02:** agents now edit via Resilio at `/srv/commons/org` with no git, and farsika is the sole git writer (hourly, with a stuck-state guard, a >20-deletion brake and a conflict pre-check). If the sync fails now it fails loudly. The history below is why, and the recovery steps still apply to a stuck rebase.
+>
+> **⚠️ Two writers on `main` (hit July–Sept 2026).** **KingKong Bot** (`kingkongbot@users.noreply.github.com`, the botserver agent) also commits and pushes to `origin/main` directly, at arbitrary times. On 2026-07-25 it pushed an edit to a Logseq page that farsika's 3am job had uncommitted local edits to; the rebase conflicted and left `~/sync/org/.git/rebase-merge/`. **A stuck rebase blocks every subsequent night** (`fatal: there is already a rebase-merge directory`) — the outage never self-heals, and the check stayed DOWN three days. The next night's run then did `git add -A && git commit` on the conflicted tree, committing **conflict markers** onto a detached HEAD, which Resilio propagated to the laptop and phone.
 > **Diagnosing:** `cd ~/sync/org && git status` (look for "rebase in progress"), `test -d .git/rebase-merge`, `git log origin/main --format='%an %s'` for non-farsika authors near the failure, and `grep -rlE "^(<<<<<<<|>>>>>>>)" --include="*.org" .` (excluding `.sync/` and `logseq/bak/`) to see if markers reached peers.
 > **Recovering:** back up any *intentionally* dirty files first (a hard reset resurrects carry-forward deletions — Resilio will then spread the resurrection), then `git rebase --abort`, reconcile with `origin/main`, restore the backed-up files, commit, push. Re-run `~/bin/org-git-sync.sh` by hand to clear the healthcheck rather than waiting for 3 AM.
 
@@ -49,6 +51,7 @@
 - **`dns.rewrites` in that YAML is where the friendly links resolve** — `openclaw.dashboard`,
   `hermes.dashboard`, `family.board` all → `100.117.184.4` (botserver). Not in any git repo,
   so a farsika rebuild loses all of them at once. See botserver's "Friendly links" section.
+  **Exception: `jellyfin.lan`** (2026-11-27) lives in `user_rules`, not `rewrites`, because it answers per client: `…192.168.86.26,client=192.168.86.0/24` for home devices (TVs without Tailscale) and `…100.70.53.80,client=100.64.0.0/10` for tailnet clients — i.e. **farsika itself**, since 2026-11-28 (was duster). farsika runs **`jellyfin-wake-relay`** (systemd, `DynamicUser`, `0.0.0.0:8096`, `/usr/local/bin/jellyfin-wake-relay`, source in `~/.farsika-config` branch `feat/jellyfin-wake-relay`): passes connections to duster's Jellyfin and sends Wake-on-LAN first if duster is asleep (woke + loaded in ~9 s in testing). Logs: `journalctl -u jellyfin-wake-relay`. Backup of the pre-change yaml: `AdGuardHome.yaml.bak-2026-11-28-relay`. Both rules need a `client=` — matching `$dnsrewrite` rules are *combined*, not prioritized. Backup: `AdGuardHome.yaml.bak-2026-11-27-jellyfin`.
 - Check binds: `sudo ss -tulnp | grep ':53 '` — expect all three addresses, UDP+TCP.
 - **Upgrades:** manual `/opt/AdGuardHome` install (raw binary + systemd unit), **not** managed by any repo (not `farsika-config`, not `botserver-nix`). Use the built-in updater: `sudo /opt/AdGuardHome/AdGuardHome --update` — auto-detects arch (arm64), backs up old binary + config to `/opt/AdGuardHome/agh-backup/`, and **auto-restarts the service** (~1–2s DNS blip). Take a manual `cp AdGuardHome.yaml AdGuardHome.yaml.bak-vNN` first. Verify: `--version`, `is-active`, all three `:53` binds, a test query. Note `dig`/`nslookup` are **not installed** — test resolution with a raw-socket python one-liner. Last upgraded 2026-07-23: **v0.107.75 → v0.107.78** (security release; also cleared the .75 DNSSEC-cache bug). Caveat: .76 rewrites YAML duration values to `d` units, so a rollback to ≤.75 needs them converted back to hours — hence keep the pre-upgrade `.yaml.bak`.
 
@@ -56,6 +59,21 @@
 > **Mitigation already in place:** `/etc/sysctl.d/99-adguard-nonlocal-bind.conf` sets `net.ipv4.ip_nonlocal_bind=1` + `net.ipv6.ip_nonlocal_bind=1` so AdGuard can bind the Tailscale IPs even before `tailscale0` exists. Verify with `/usr/sbin/sysctl net.ipv4.ip_nonlocal_bind` (note: `sysctl` isn't in the non-login PATH; use the full path).
 > **Manual recovery if it ever recurs:** (1) drop the two Tailscale lines from `bind_hosts`, restart AdGuard → LAN DNS back; (2) `sudo tailscale up --advertise-exit-node` and approve the login URL; (3) re-add the Tailscale lines, restart AdGuard.
 - **Parental control is on** (`parental_enabled: true`) and blocks game/gacha domains house-wide, showing up as vague in-game errors. Blocks from it log as `"Reason":5` / `parental CATEGORY_BLACKLISTED` in `data/querylog.json` (search the log by client IP and filter on `IsFiltered`, not by guessed domain names; recent queries sit in memory until flushed). Fix = allow rule in `user_rules`. 2026-09-27: added `@@||qpyou.cn^` (Com2uS/MLB Rivals servers; the game showed "Failed to update GameGuard (380)").
+
+#### After a router swap
+- **A new router does not carry the AdGuard hand-off with it.** Filtering reaches devices
+  because the gateway *hands out* farsika as the DHCP DNS server (popcorn: Networks → LAN →
+  DHCP → DNS Server → Manual → `192.168.86.26`, that entry alone — a second/fallback entry
+  makes clients round-robin and silently skip filtering). A new gateway comes blank, so
+  ad-blocking and the `.dashboard`/`.board` rewrites vanish house-wide with nothing looking
+  broken. Clients only pick the setting up on lease renewal (`sudo ipconfig set en0 DHCP`,
+  or a Wi-Fi off/on) — until then it looks like the change did nothing.
+- **Wired nodes do not notice a router swap.** Their switch port never blinks, so they keep
+  a lease from the old range and sit there unreachable — showing **offline on Tailscale**,
+  looking dead while running fine. To find them, put the laptop temporarily on the old
+  range: `sudo ifconfig en0 alias <old-subnet>.200 255.255.255.0`, probe, then
+  `sudo ifconfig en0 -alias <old-subnet>.200`. (`ping6 ff02::1%en0` is a no-sudo first pass,
+  but UniFi filters some multicast to Wi-Fi clients, so a miss there proves nothing.)
 
 #### Home Assistant (Docker)
 - `homeassistant` + `matter-server` containers (`sudo docker ps`), images `ghcr.io/home-assistant/...:stable`.
