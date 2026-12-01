@@ -8,7 +8,7 @@ description: >
   server", "is the server running", "start the server", "spin up", "yarn serve",
   "shopify theme dev", "preview URL", "HMR not working", "502 introspection
   error", "rogue node process", "auth issues", or port conflicts on 9292/8080.
-  Do NOT confuse with the `servers` skill — this is a local dev process, not a
+  Do NOT confuse with the `lan` skill — this is a local dev process, not a
   Tailscale VPN node.
 ---
 

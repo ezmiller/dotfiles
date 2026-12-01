@@ -1,5 +1,5 @@
 ---
-name: servers
+name: lan
 description: >
   Manage, troubleshoot, and answer questions about Ethan's personal infrastructure nodes on the
   Tailscale VPN. Trigger when the user names a specific node (botserver, farsika, moltbot-aws,
