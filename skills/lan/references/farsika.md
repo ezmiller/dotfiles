@@ -3,7 +3,7 @@
 **Backup and sync server.** Syncs `~/sync/` (~12GB) to S3 with tiered retention.
 
 ### Connection
-- `ssh farsika` (configured in ~/.ssh/config, user `ezmiller`)
+- `ssh farsika` (configured in ~/.ssh/config, user `ezmiller`). From botserver there is no alias: `ssh ezmiller@100.70.53.80`
 - Tailscale IP: 100.70.53.80
 - LAN IP: **192.168.86.26, a fixed IP** reserved on popcorn (the NY apartment's UDR7) as of 2026-09-10. It is no longer DHCP-assigned, and it must not change: popcorn hands this exact address to every device as its DNS server, so if farsika moves, DNS dies for the whole apartment.
 - `~/.ssh/config` now pins `HostName 100.70.53.80`, so `ssh farsika` no longer depends on MagicDNS resolving. (An earlier version of this file said the alias had no `HostName` — it does.) If the tailnet is down, fall back to `ssh ezmiller@192.168.86.26` on the LAN.
@@ -47,9 +47,9 @@
 - Service: `systemctl status AdGuardHome` (`/etc/systemd/system/AdGuardHome.service`, runs `/opt/AdGuardHome/AdGuardHome -s run`)
 - Config: `/opt/AdGuardHome/AdGuardHome.yaml` (edit + `sudo systemctl restart AdGuardHome`)
 - Listens on `:53` at **three** addresses (`dns.bind_hosts`): LAN `192.168.86.26`, Tailscale v4 `100.70.53.80`, Tailscale v6 `fd7a:115c:a1e0::7732:3550` — serves DNS to both LAN and tailnet.
-- Web UI on port `6060`. Upstreams: Quad9 (`9.9.9.10` etc.).
+- Web UI: `http://100.70.53.80:8080` (tailnet) / `http://192.168.86.26:8080` (LAN). (`6060` is the disabled pprof port, not the UI.) Upstreams: Quad9 (`9.9.9.10` etc.).
 - **`dns.rewrites` in that YAML is where the friendly links resolve** — `openclaw.dashboard`,
-  `hermes.dashboard`, `family.board` all → `100.117.184.4` (botserver). Not in any git repo,
+  `hermes.dashboard`, `family.board`, `lan.dashboard`, `editor.lan` all → `100.117.184.4` (botserver). Not in any git repo,
   so a farsika rebuild loses all of them at once. See botserver's "Friendly links" section.
   **Exception: `jellyfin.lan`** (2026-11-27) lives in `user_rules`, not `rewrites`, because it answers per client: `…192.168.86.26,client=192.168.86.0/24` for home devices (TVs without Tailscale) and `…100.70.53.80,client=100.64.0.0/10` for tailnet clients — i.e. **farsika itself**, since 2026-11-28 (was duster). farsika runs **`jellyfin-wake-relay`** (systemd, `DynamicUser`, `0.0.0.0:8096`, `/usr/local/bin/jellyfin-wake-relay`, source in `~/.farsika-config` branch `feat/jellyfin-wake-relay`): passes connections to duster's Jellyfin and sends Wake-on-LAN first if duster is asleep (woke + loaded in ~9 s in testing). Logs: `journalctl -u jellyfin-wake-relay`. Backup of the pre-change yaml: `AdGuardHome.yaml.bak-2026-11-28-relay`. Both rules need a `client=` — matching `$dnsrewrite` rules are *combined*, not prioritized. Backup: `AdGuardHome.yaml.bak-2026-11-27-jellyfin`.
 - Check binds: `sudo ss -tulnp | grep ':53 '` — expect all three addresses, UDP+TCP.

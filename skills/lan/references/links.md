@@ -12,6 +12,7 @@ Design notes: `docs/internal-dns-tls.md`.
 | `openclaw.dashboard` | `127.0.0.1:18789` | OpenClaw Control UI — **needs a token login**, see below |
 | `hermes.dashboard` | `127.0.0.1:9119` | needs `header_up Host localhost` + `Origin` rewrite or the chat WebSocket fails |
 | `family.board` | `127.0.0.1:3456` | |
+| `editor.lan` | `127.0.0.1:3457` | openclaw file-editor skill. **Tailscale IP only** (no app login, can save files); the editor itself listens on 127.0.0.1 |
 | `botserver.tail86a93e.ts.net` | `:8091` (`/api/*`) + `:3001` | Multica — kept at this name so its baked-in COOKIE_DOMAIN/CORS keep working |
 
 Each link needs **three** independent layers — resolution, proxy, and app auth:
@@ -21,6 +22,9 @@ Each link needs **three** independent layers — resolution, proxy, and app auth
    git repo — rebuilding farsika loses every friendly name at once. The laptop also keeps
    `/etc/hosts` fallbacks, which matter because its Tailscale has MagicDNS **off** —
    without a hosts entry a name resolves **only** on the home LAN.
+   **Away from home (phone):** Tailscale admin → DNS has split-DNS nameservers
+   `lan`, `board`, `dashboard` → `100.70.53.80` (added 2026-12-03). Without them the phone
+   never asks AdGuard off-LAN (tailnet had no resolvers). A new TLD needs a new split entry.
 2. **Caddy vhost** in `modules/proxy.nix`.
 3. **App auth** — separate, and the layer that most looks like a network fault.
 

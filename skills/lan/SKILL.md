@@ -5,7 +5,7 @@ description: >
   Tailscale VPN. Trigger when the user names a specific node (botserver, farsika, moltbot-aws,
   ethan-duster, songster, pixel), or mentions Tailscale, OpenClaw, Ollama, Resilio Sync, Plex, S3
   backups, NixOS, hydroxide, rengine, family-board, hermes, Caddy, AdGuard, or UniFi. Also
-  trigger for the internal friendly links (openclaw.dashboard, hermes.dashboard, family.board)
+  trigger for the internal friendly links (openclaw.dashboard, hermes.dashboard, family.board, editor.lan)
   and any "dashboard won't load / link isn't working" report about them. Do NOT trigger on bare "server"
   or "server status" when the workspace is pk-shopify-theme — that means the local webpack/
   Shopify CLI dev server and belongs to the `pk-dev-server` skill instead.
@@ -43,7 +43,7 @@ All servers are accessed via **Tailscale mesh VPN**. No public SSH.
 | OpenClaw, KingKong/hope/thoth agents, gateway, model fallbacks, agent skills, agent cron jobs, family-board, hydroxide, rengine | `references/openclaw.md` |
 | upgrading OpenClaw | `references/openclaw-upgrade.md` |
 | hermes / Saul / WhatsApp channel | `references/hermes.md` |
-| the friendly links (`openclaw.dashboard`, `hermes.dashboard`, `family.board`), Caddy, internal CA/TLS, a dashboard that won't load | `references/links.md` |
+| the friendly links (`openclaw.dashboard`, `hermes.dashboard`, `family.board`, `editor.lan`), the file editor, Caddy, internal CA/TLS, a dashboard that won't load | `references/links.md` |
 | egress firewall, `EGRESS_DENIED`, dnsmasq, allow-listing a domain | `references/egress-dns.md` |
 | Multica (board server, agent daemon, Data Agent) | `references/multica.md` |
 | S3 backups, snapshots, a red backup healthcheck | `references/farsika.md` |
